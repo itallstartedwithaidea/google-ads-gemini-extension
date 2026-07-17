@@ -123,11 +123,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - GAQL write-blocking hook (blocks non-SELECT operations).
 - Audit logging hook writing to `~/.gemini/logs/google-ads-agent.log`.
 
-[2.4.2]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.4.2
-[2.4.4]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.4.4
-[2.4.3]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.4.3
+[2.4.2]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases
+[2.4.4]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases
+[2.4.3]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases
 [2.4.1]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.4.1
 [2.4.0]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.4.0
 [2.3.0]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.3.0
-[2.2.0]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.2.0
+[2.2.0]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases
 [2.1.0]: https://github.com/itallstartedwithaidea/google-ads-gemini-extension/releases/tag/v2.1.0
