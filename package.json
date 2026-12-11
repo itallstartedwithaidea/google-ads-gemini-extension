@@ -1,6 +1,6 @@
 {
   "name": "google-ads-gemini-extension",
-  "version": "2.4.6",
+  "version": "2.4.7",
   "description": "Gemini CLI extension for Google Ads management — dual-lane sign-in (static API + one-click proxy OAuth via ahmeego.com, multi-identity, OS keychain), MCP server with live API tools, skills, commands, hooks, and theme",
   "type": "module",
   "scripts": {
@@ -8,9 +8,9 @@
     "test": "node --test test/**/*.test.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "google-ads-api": "^23.0.0",
-    "zod": "^3.23.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "google-ads-api": "^26.1.0",
+    "zod": "^4.6.7"
   },
   "optionalDependencies": {
     "keytar": "^7.9.0"
@@ -19,7 +19,7 @@
     "uuid": "^14.0.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.12"
   },
   "license": "MIT"
 }

@@ -4,6 +4,15 @@ All notable changes to the `google-ads-gemini-extension` (installed as `google-a
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.7] — 2026-12-11
+
+### Changed
+- Moved from Google Ads API v23 to v26.
+- Node.js 22.12 or newer is now required by the Google Ads library.
+
+### Security
+- Updated dependencies. `npm audit` reports no known vulnerabilities.
+
 ## [2.4.6] — 2026-12-10
 
 ### Fixed

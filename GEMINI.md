@@ -79,7 +79,7 @@ Auth:
 
 ## API Reference
 
-- Google Ads API Version: **v23** (google-ads-api SDK ^23.0.0)
+- Google Ads API Version: **v26** (google-ads-api SDK ^26.1.0)
 - Query Language: GAQL
 - Method 1 auth: OAuth 2.0 refresh token in `.env`
 - Method 2 auth: opaque session id in OS keychain (or `sessions.secrets.json` fallback with 0600 perms); Google tokens are stored encrypted on ahmeego.com and held in memory only while Remote tools run

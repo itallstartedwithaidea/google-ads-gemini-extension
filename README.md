@@ -2,7 +2,7 @@
 
 A [Gemini CLI](https://github.com/google-gemini/gemini-cli) extension that gives you **live Google Ads API access** from your terminal. Ask questions about your campaigns, find wasted spend, audit accounts, get optimization recommendations — all through natural conversation.
 
-Built from production learnings running an AI Google Ads agent at [ahmeego.com](https://ahmeego.com) — 28 custom API actions, 6 sub-agents, managing real Google Ads accounts via the Google Ads API v22.
+Built from production learnings running an AI Google Ads agent at [ahmeego.com](https://ahmeego.com) — 28 custom API actions, 6 sub-agents, managing real Google Ads accounts via the Google Ads API.
 
 ---
 
@@ -460,7 +460,7 @@ The script:
 
 You'll see `✓ Wrote new refresh_token to google-ads.yaml` when it's done. **No copy-pasting from OAuth Playground required.**
 
-> **Prefer OAuth Playground anyway?** It still works as a fallback. Visit [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground/) → gear icon → "Use your own OAuth credentials" → paste your client ID/secret → in the left panel pick **Google Ads API v22** → `https://www.googleapis.com/auth/adwords` → **Authorize APIs** → **Exchange authorization code for tokens** → copy the refresh token into `google-ads.yaml`.
+> **Prefer OAuth Playground anyway?** It still works as a fallback. Visit [developers.google.com/oauthplayground](https://developers.google.com/oauthplayground/) → gear icon → "Use your own OAuth credentials" → paste your client ID/secret → in the left panel pick **Google Ads API** → `https://www.googleapis.com/auth/adwords` → **Authorize APIs** → **Exchange authorization code for tokens** → copy the refresh token into `google-ads.yaml`.
 
 ### Step D — Point the extension at your credentials
 
