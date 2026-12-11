@@ -105,7 +105,7 @@ What you'll see, in order:
 5. Browser shows **"You can close this tab"** — close it
 6. Back in Gemini you'll see `✅ Signed in as you@example.com`
 
-An opaque session ID is stored in your **OS keychain** (macOS Keychain / Windows Credential Manager / Linux libsecret) via [keytar](https://github.com/atom/node-keytar). If keychain isn't available, the extension falls back to a `0600`-permission file that's gitignored. **The Google refresh token never leaves ahmeego.com** — it stays encrypted at-rest on the site and the CLI only ever sees the session handle.
+An opaque session ID is stored in your **OS keychain** (macOS Keychain / Windows Credential Manager / Linux libsecret) via [keytar](https://github.com/atom/node-keytar). If keychain isn't available, the extension falls back to a `0600`-permission file that's gitignored. Only the session ID is saved on your computer. Your Google tokens are stored encrypted on ahmeego.com; while a Remote tool runs, the extension fetches them over HTTPS and holds them in memory, and it never writes them to disk.
 
 ### Step 6 — Verify it works
 
@@ -341,7 +341,7 @@ These manage the Remote (browser-sign-in) lane. They never touch Method 1.
 
 | Tool | Description |
 |------|-------------|
-| `remote_login` | Opens the browser at ahmeego.com's hosted OAuth flow, receives an opaque session, stores the identity (session ID in OS keychain), sets it active. No Cloud Console, no client IDs, no refresh tokens in the CLI. Works with any Google account that has Google Ads access. |
+| `remote_login` | Opens the browser at ahmeego.com's hosted OAuth flow, receives an opaque session, stores the identity (session ID in OS keychain), sets it active. No Cloud Console and no client IDs. No Google tokens are saved on your computer. Works with any Google account that has Google Ads access. |
 | `remote_switch` | Switch the active identity to a previously signed-in email. No browser, no re-auth — reuses the opaque session stored in your keychain. |
 | `remote_status` | Shows both lanes side-by-side. Method 1 credential check (lists any missing env vars); Method 2 stored identities with active pointer, account counts, storage backend (keychain vs file). Never prints tokens. |
 | `remote_logout` | Invalidates the opaque session at ahmeego.com, deletes the keychain entry, removes the identity from `sessions.json`. For legacy v2.3 identities that still carry a refresh token, also revokes at Google. Defaults to the active identity if no email is given. |
@@ -385,16 +385,16 @@ These tools make changes to your Google Ads account. **Every write tool requires
 
 ### Safety
 
-- **Hosted OAuth** (v2.4+): the CLI never sees your Google refresh token. ahmeego.com holds a verified OAuth client, does the consent dance, and hands back an opaque session ID only. No Cloud Console project, no client IDs, no `redirect_uri_mismatch` errors.
+- **Hosted OAuth** (v2.4+): ahmeego.com holds a verified OAuth client and handles Google sign-in. Only a session ID is saved on your computer. To make a Remote call, the extension fetches that session's Google tokens from ahmeego.com over HTTPS and holds them in memory for up to 50 minutes. If you don't want any token to pass through ahmeego.com, use Method 1 only and leave `GADS_SITE_URL` unset. No Cloud Console project, no client IDs, no `redirect_uri_mismatch` errors.
 - **CSRF-protected handle**: every sign-in uses a per-attempt random `device_id` and a short-lived KV state with a `state` parameter verified on callback. The poll handle self-destructs on first read.
-- **Secrets never in plaintext files by default**: the opaque session ID lives in the OS keychain; only when keychain is unavailable does the extension fall back to a `0600`-permission file that's gitignored.
+- **Secrets never in plaintext files by default**: the opaque session ID lives in the OS keychain; only when keychain is unavailable does the extension fall back to a gitignored file readable only by your user account (`0600`). That file is not encrypted.
 - **Revocation on logout**: `/google-ads:logout` invalidates the session server-side at ahmeego.com so it can't be reused. Legacy v2.3 identities that still carry a refresh token are also revoked at Google.
 - **Read-only by default**: `run_gaql` only allows SELECT queries — CREATE, UPDATE, DELETE, MUTATE, and REMOVE are all blocked.
 - **Policy engine**: every API tool requires your confirmation before it runs.
 - **Rate limiting**: 10 calls per minute per tool to prevent runaway usage.
 - **Error sanitization**: internal API details are never exposed — you get clean, actionable error messages.
 - **Audit logging**: every tool call is logged to `~/.gemini/logs/google-ads-agent.log`.
-- **Lane isolation**: Method 1's static API credentials and Method 2's opaque session are fully independent. Signing in or out of Method 2 never affects Method 1's `.env` credentials.
+- **Lane isolation**: Method 1's static API credentials and Method 2's opaque session are separate. Method 1's refresh token is sent only to Google, never to ahmeego.com, and signing in or out of Method 2 never affects Method 1's `.env` credentials. (Versions before 2.4.5 could send it to ahmeego.com to renew an expired `GADS_SITE_SESSION_ID` session.)
 
 ---
 

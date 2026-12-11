@@ -4,6 +4,20 @@ All notable changes to the `google-ads-gemini-extension` (installed as `google-a
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.5] — 2026-12-10
+
+### Security
+- **Method 1's refresh token is no longer sent to ahmeego.com.** When a `GADS_SITE_SESSION_ID` session expired and no identity was stored, the extension posted the local `GOOGLE_ADS_REFRESH_TOKEN` to the site to renew it. It now asks you to run `/google-ads:login`. ([#7](https://github.com/itallstartedwithaidea/google-ads-gemini-extension/issues/7))
+- **README, GEMINI.md and tool descriptions now say what the extension holds.** Only the session ID is saved, but Remote calls do fetch the session's Google tokens and keep them in memory. The old text said the CLI never saw them.
+- `/google-ads:logout` now revokes v2.3-era refresh tokens at Google, as documented. Before, that step did nothing and reported success.
+- Updated dependencies with known vulnerabilities.
+
+### Fixed
+- `LAST_90_DAYS` failed in every local report because Google Ads has no such range. It and any other `LAST_n_DAYS` are now sent as dates.
+- `auction_insights` queried a table that doesn't exist. It now uses `segments.auction_insight_domain`. Google must approve your developer token for these metrics.
+- `video_performance` used metric names that Google removed.
+- An unknown date range now gives a clear message.
+
 ## [2.4.4] — 2026-05-12
 
 ### Fixed

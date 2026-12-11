@@ -5,6 +5,7 @@ import { GoogleAdsApi, enums, ResourceNames } from "google-ads-api";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { parseDateRange, duringClause } from "./lib/date-range.js";
 import * as sessionStore from "./lib/session-store.js";
 import { runLoginFlow, deleteRemoteSession, revokeRefreshToken } from "./lib/oauth-login.js";
 
@@ -19,7 +20,7 @@ try {
 
 const server = new McpServer({
   name: "google-ads-agent",
-  version: "2.4.4",
+  version: "2.4.5",
 });
 
 // ─── Rate Limiter ────────────────────────────────────────────────────────────
@@ -76,6 +77,7 @@ function safeError(e) {
   if (e instanceof RateLimitError) return e.message;
   const msg = extractErrorMessage(e).toLowerCase();
   if (msg.includes("missing google ads credentials")) return extractErrorMessage(e);
+  if (msg.includes("unknown date range")) return extractErrorMessage(e);
   if (msg.includes("requested_metrics_for_manager"))
     return "This is a Manager (MCC) account — metrics can't be queried directly on MCCs. Use `list_sub_accounts` to find the leaf sub-accounts, then query those individual accounts instead.";
   if (msg.includes("unauthenticated") || msg.includes("authentication"))
@@ -175,14 +177,12 @@ async function autoRefreshSession() {
     }
   } catch (_) { /* store unavailable */ }
 
-  // Legacy fallback for users still on v2.2's env-var session without a
-  // stored identity. Uses Method 1's refresh token only if no identity
-  // is stored — this is the one exception, kept for backward compatibility.
-  if (!refreshToken && !email && process.env.GOOGLE_ADS_REFRESH_TOKEN) {
-    refreshToken = process.env.GOOGLE_ADS_REFRESH_TOKEN;
+  // Never fall back to Method 1's GOOGLE_ADS_REFRESH_TOKEN here: that token
+  // belongs to the local lane and must not be sent to the remote site.
+  if (!refreshToken) {
+    console.error("[google-ads-agent] Remote session expired. Run /google-ads:login to sign in again.");
+    return false;
   }
-
-  if (!refreshToken) return false;
 
   try {
     console.error(`[google-ads-agent] Remote session expired${email ? ` for ${email}` : ""} — refreshing...`);
@@ -395,26 +395,10 @@ const customerIdSchema = z
   .regex(/^\d{3}-?\d{3}-?\d{4}$/, "Must be a 10-digit customer ID (e.g., 1234567890 or 123-456-7890)")
   .describe("Google Ads customer ID (10 digits)");
 
-const PRESET_DATE_RANGES = [
-  "TODAY", "YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS",
-  "LAST_30_DAYS", "LAST_90_DAYS", "THIS_MONTH", "LAST_MONTH",
-];
-
 const dateRangeSchema = z
   .string()
   .default("LAST_30_DAYS")
   .describe("Preset (LAST_30_DAYS, LAST_90_DAYS, etc.) or custom range as 'YYYY-MM-DD,YYYY-MM-DD' (start,end)");
-
-function parseDateRange(input) {
-  if (!input) return { clause: "DURING LAST_30_DAYS", params: { dateRange: "LAST_30_DAYS" } };
-  const upper = input.toUpperCase().trim();
-  if (PRESET_DATE_RANGES.includes(upper)) return { clause: `DURING ${upper}`, params: { dateRange: upper } };
-  const match = input.match(/^(\d{4}-\d{2}-\d{2})\s*[,\s]\s*(\d{4}-\d{2}-\d{2})$/);
-  if (match) {
-    return { clause: `BETWEEN '${match[1]}' AND '${match[2]}'`, params: { startDate: match[1], endDate: match[2] } };
-  }
-  return { clause: `DURING ${upper}`, params: { dateRange: upper } };
-}
 
 const limitSchema = z.number().min(1).max(200).default(50);
 
@@ -573,7 +557,7 @@ function localCredsStatus() {
 
 server.tool(
   "remote_login",
-  "Sign in to the Remote (ahmeego.com) backend with ANY Google account that has Google Ads access. Opens your browser at ahmeego.com's OAuth flow — no Cloud Console setup, no client IDs, no secrets ever touch the CLI. Comes back with an opaque session; the Google refresh token stays encrypted on the site. The new identity becomes active for all Remote tool calls. Run again with a different Google account to add another identity; use remote_switch to hop between them.",
+  "Sign in to the Remote (ahmeego.com) backend with ANY Google account that has Google Ads access. Opens your browser at ahmeego.com's OAuth flow — no Cloud Console setup and no client IDs. Only the session ID is stored on this computer. While a Remote tool runs, the extension holds the session's Google tokens in memory and does not save them. The new identity becomes active for all Remote tool calls. Run again with a different Google account to add another identity; use remote_switch to hop between them.",
   async () => {
     try {
       if (!SITE_URL) {
@@ -1503,13 +1487,13 @@ server.tool(
             customer.query(`
               SELECT campaign.id, campaign.name,
                      metrics.cost_micros, metrics.conversions, metrics.clicks, metrics.impressions
-              FROM campaign WHERE segments.date DURING ${period_a} AND campaign.status = 'ENABLED'
+              FROM campaign WHERE segments.date ${duringClause(period_a)} AND campaign.status = 'ENABLED'
               ORDER BY metrics.cost_micros DESC LIMIT ${limit}
             `),
             customer.query(`
               SELECT campaign.id, campaign.name,
                      metrics.cost_micros, metrics.conversions, metrics.clicks, metrics.impressions
-              FROM campaign WHERE segments.date DURING ${period_b} AND campaign.status = 'ENABLED'
+              FROM campaign WHERE segments.date ${duringClause(period_b)} AND campaign.status = 'ENABLED'
               ORDER BY metrics.cost_micros DESC LIMIT ${limit}
             `),
           ]);
@@ -2178,7 +2162,7 @@ server.tool(
 
 server.tool(
   "auction_insights",
-  "Competitive auction insights — competitor overlap, impression share, outranking, position above rate. Shows who you're competing against.",
+  "Competitive auction insights — competitor overlap, impression share, outranking, position above rate. Shows who you're competing against. Google must approve the developer token for auction insight metrics; without that the query is refused.",
   {
     customer_id: customerIdSchema,
     date_range: dateRangeSchema,
@@ -2195,13 +2179,13 @@ server.tool(
           const customer = getCustomerForId(client, customer_id);
           const campFilter = campaign_id ? `AND campaign.id = ${campaign_id}` : "";
           const results = await customer.query(`
-            SELECT auction_insight.display_domain,
+            SELECT segments.auction_insight_domain,
                    metrics.auction_insight_search_impression_share,
                    metrics.auction_insight_search_overlap_rate,
                    metrics.auction_insight_search_position_above_rate,
                    metrics.auction_insight_search_outranking_share,
                    metrics.auction_insight_search_top_impression_percentage
-            FROM auction_insight
+            FROM campaign
             WHERE segments.date ${dr.clause} ${campFilter}
             ORDER BY metrics.auction_insight_search_impression_share DESC
             LIMIT 30
@@ -2210,7 +2194,7 @@ server.tool(
             const header = "| Competitor | Impr Share | Overlap | Pos Above | Outranking | Top % |\n|---|---|---|---|---|---|";
             const body = rows.map((r) => {
               const m = r.metrics;
-              return `| ${r.auction_insight.display_domain} | ${formatPercent(m.auction_insight_search_impression_share)} | ${formatPercent(m.auction_insight_search_overlap_rate)} | ${formatPercent(m.auction_insight_search_position_above_rate)} | ${formatPercent(m.auction_insight_search_outranking_share)} | ${formatPercent(m.auction_insight_search_top_impression_percentage)} |`;
+              return `| ${r.segments?.auction_insight_domain || "—"} | ${formatPercent(m.auction_insight_search_impression_share)} | ${formatPercent(m.auction_insight_search_overlap_rate)} | ${formatPercent(m.auction_insight_search_position_above_rate)} | ${formatPercent(m.auction_insight_search_outranking_share)} | ${formatPercent(m.auction_insight_search_top_impression_percentage)} |`;
             }).join("\n");
             return `Auction Insights (${date_range})\n\n${header}\n${body}`;
           });
@@ -2747,8 +2731,8 @@ server.tool(
           const customer = getCustomerForId(client, customer_id);
           const results = await customer.query(`
             SELECT campaign.name, campaign.id,
-                   metrics.video_views, metrics.video_view_rate,
-                   metrics.average_cpv, metrics.cost_micros,
+                   metrics.video_trueview_views, metrics.video_trueview_view_rate,
+                   metrics.trueview_average_cpv, metrics.cost_micros,
                    metrics.conversions, metrics.clicks, metrics.impressions
             FROM campaign
             WHERE segments.date ${dr.clause}
@@ -2760,7 +2744,7 @@ server.tool(
             const header = "| Campaign | Views | View Rate | CPV | Spend | Conv | Clicks |\n|---|---|---|---|---|---|---|";
             const body = rows.map((r) => {
               const m = r.metrics;
-              return `| ${r.campaign.name} | ${m.video_views || 0} | ${formatPercent(m.video_view_rate)} | ${formatMicros(m.average_cpv)} | ${formatMicros(m.cost_micros)} | ${Number(m.conversions || 0).toFixed(1)} | ${m.clicks} |`;
+              return `| ${r.campaign.name} | ${m.video_trueview_views || 0} | ${formatPercent(m.video_trueview_view_rate)} | ${formatMicros(m.trueview_average_cpv)} | ${formatMicros(m.cost_micros)} | ${Number(m.conversions || 0).toFixed(1)} | ${m.clicks} |`;
             }).join("\n");
             return `Video Campaign Performance (${date_range})\n\n${header}\n${body}`;
           });
