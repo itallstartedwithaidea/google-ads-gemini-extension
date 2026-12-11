@@ -4,6 +4,12 @@ All notable changes to the `google-ads-gemini-extension` (installed as `google-a
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.6] — 2026-12-10
+
+### Fixed
+- `pmax_performance` with `listing_groups` asked for metrics on a table that has none. It now reads `asset_group_product_group_view`.
+- `conversion_tracking` asked for metrics that Google Ads doesn't allow per conversion action. It now shows all conversions and their value.
+
 ## [2.4.5] — 2026-12-10
 
 ### Security

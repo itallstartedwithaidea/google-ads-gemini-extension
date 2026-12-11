@@ -20,7 +20,7 @@ try {
 
 const server = new McpServer({
   name: "google-ads-agent",
-  version: "2.4.5",
+  version: "2.4.6",
 });
 
 // ─── Rate Limiter ────────────────────────────────────────────────────────────
@@ -2333,7 +2333,7 @@ server.tool(
                      asset_group_listing_group_filter.type,
                      metrics.clicks, metrics.impressions, metrics.cost_micros,
                      metrics.conversions
-              FROM asset_group_listing_group_filter
+              FROM asset_group_product_group_view
               WHERE segments.date ${dr.clause}
               ORDER BY metrics.cost_micros DESC LIMIT ${limit}
             `);
@@ -2393,16 +2393,16 @@ server.tool(
                    conversion_action.counting_type,
                    conversion_action.attribution_model_settings.attribution_model,
                    conversion_action.value_settings.default_value,
-                   metrics.conversions, metrics.conversions_value, metrics.cost_per_conversion
+                   metrics.all_conversions, metrics.all_conversions_value
             FROM conversion_action
-            ORDER BY metrics.conversions DESC
+            ORDER BY metrics.all_conversions DESC
           `);
           return fmt(results, (rows) => {
-            const header = "| Name | Type | Status | Primary | Category | Model | Conversions | Value |\n|---|---|---|---|---|---|---|---|";
+            const header = "| Name | Type | Status | Primary | Category | Model | All Conv. | All Conv. Value |\n|---|---|---|---|---|---|---|---|";
             const body = rows.map((r) => {
               const ca = r.conversion_action;
               const m = r.metrics || {};
-              return `| ${ca.name} | ${ca.type} | ${ca.status} | ${ca.primary_for_goal ? "Yes" : "No"} | ${ca.category || "—"} | ${ca.attribution_model_settings?.attribution_model || "—"} | ${Number(m.conversions || 0).toFixed(0)} | $${Number(m.conversions_value || 0).toFixed(2)} |`;
+              return `| ${ca.name} | ${ca.type} | ${ca.status} | ${ca.primary_for_goal ? "Yes" : "No"} | ${ca.category || "—"} | ${ca.attribution_model_settings?.attribution_model || "—"} | ${Number(m.all_conversions || 0).toFixed(0)} | $${Number(m.all_conversions_value || 0).toFixed(2)} |`;
             }).join("\n");
             return `Conversion Actions — ${rows.length} total\n\n${header}\n${body}`;
           });
